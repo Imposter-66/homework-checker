@@ -1,0 +1,25 @@
+{
+  "name": "宿題チェッカー",
+  "short_name": "宿題",
+  "description": "宿題の提出状況をタブごとに管理できるPWAです。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6fbff",
+  "theme_color": "#57a773",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "book_check.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "book_check.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

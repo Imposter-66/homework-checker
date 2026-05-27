@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#57a773">
+  <title>宿題チェッカー</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #f6fbff;
+      --card: #ffffff;
+      --ink: #243036;
+      --muted: #64747c;
+      --line: #dbe8e2;
+      --green: #2f9e62;
+      --green-dark: #23794c;
+      --yellow: #ffd166;
+      --red: #e85d5d;
+      --blue: #4d96ff;
+      --shadow: 0 18px 42px rgba(48, 72, 86, 0.14);
+      --radius: 8px;
+      font-family: "Yu Gothic", "Meiryo", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 10% 0%, rgba(87, 167, 115, .20), transparent 30rem),
+        linear-gradient(135deg, #f6fbff 0%, #fff8e8 100%);
+    }
+
+    button, input { font: inherit; }
+
+    button {
+      min-height: 42px;
+      border: 0;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-weight: 700;
+      transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+
+    button:focus-visible, input:focus-visible {
+      outline: 3px solid rgba(47, 158, 98, .3);
+      outline-offset: 2px;
+    }
+
+    .app {
+      width: min(1120px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 24px 0 92px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 54px;
+      height: 54px;
+      flex: 0 0 54px;
+      place-items: center;
+      border-radius: 16px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      font-size: 30px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 4vw, 2.65rem);
+      line-height: 1.1;
+      letter-spacing: 0;
+    }
+
+    .lead {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: .98rem;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      padding: 0 18px;
+      color: #fff;
+      background: var(--green);
+      box-shadow: 0 10px 20px rgba(47, 158, 98, .22);
+    }
+
+    .btn-primary:hover { background: var(--green-dark); }
+
+    .btn-soft {
+      padding: 0 16px;
+      color: var(--green-dark);
+      background: #edf8f1;
+      border: 1px solid rgba(47, 158, 98, .22);
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 8px 2px 16px;
+    }
+
+    .tab-button {
+      flex: 0 0 auto;
+      padding: 0 18px;
+      color: #43535a;
+      background: rgba(255, 255, 255, .78);
+      border: 1px solid var(--line);
+    }
+
+    .tab-button.active {
+      color: #fff;
+      background: var(--blue);
+      border-color: var(--blue);
+      box-shadow: 0 10px 18px rgba(77, 150, 255, .20);
+    }
+
+    .add-tab { display: none; flex: 0 0 auto; }
+    body.admin .add-tab { display: inline-flex; align-items: center; }
+
+    .panel {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      background: linear-gradient(90deg, #f0fbf4, #fff5d7);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .summary {
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .sync {
+      color: #58717b;
+      font-size: .88rem;
+      font-weight: 700;
+      text-align: right;
+    }
+
+    .admin-tools {
+      display: none;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      background: #fbfdfb;
+    }
+
+    body.admin .admin-tools { display: flex; }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      min-width: 740px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: middle;
+    }
+
+    th {
+      color: #3b515a;
+      background: #fbfdfb;
+      font-size: .92rem;
+      white-space: nowrap;
+    }
+
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fbfff8; }
+
+    .num { width: 92px; color: var(--muted); font-weight: 800; }
+    .check-cell { width: 180px; }
+
+    .admin-col { display: none; }
+    body.admin .admin-col { display: table-cell; }
+
+    .check-mark {
+      display: inline-grid;
+      width: 38px;
+      height: 38px;
+      place-items: center;
+      border-radius: 50%;
+      background: #eef2f4;
+      color: #9aa8ae;
+      font-size: 1.25rem;
+      font-weight: 900;
+    }
+
+    .check-mark.done {
+      background: #def6e7;
+      color: var(--green);
+    }
+
+    .check-control {
+      width: 24px;
+      height: 24px;
+      accent-color: var(--green);
+      cursor: pointer;
+    }
+
+    .password-pill {
+      display: inline-block;
+      max-width: 180px;
+      overflow: hidden;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: #f2f6f8;
+      color: #42525a;
+      font-family: ui-monospace, Consolas, monospace;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .icon-btn {
+      display: inline-grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      background: #f4f7f8;
+      font-size: 1.1rem;
+    }
+
+    .lock { background: #fff1c7; }
+    .delete { background: #ffe6e6; }
+
+    .empty {
+      padding: 34px 18px;
+      color: var(--muted);
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .crown {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 10;
+      display: grid;
+      width: 58px;
+      height: 58px;
+      place-items: center;
+      border: 2px solid rgba(255, 184, 77, .45);
+      border-radius: 50%;
+      background: #fff4d8;
+      box-shadow: 0 12px 26px rgba(128, 91, 20, .22);
+      font-size: 1.5rem;
+    }
+
+    body.admin .crown { background: #ffe08a; }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 88px;
+      z-index: 20;
+      max-width: min(440px, calc(100% - 32px));
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      background: rgba(36, 48, 54, .94);
+      color: #fff;
+      opacity: 0;
+      pointer-events: none;
+      transform: translate(-50%, 8px);
+      transition: opacity .18s ease, transform .18s ease;
+      text-align: center;
+      font-weight: 800;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 720px) {
+      .app { width: min(100% - 20px, 1120px); padding-top: 18px; }
+      .topbar { align-items: stretch; flex-direction: column; }
+      .actions, .admin-tools { justify-content: stretch; }
+      .actions button, .admin-tools button { flex: 1 1 auto; }
+      .panel-head { align-items: flex-start; flex-direction: column; }
+      .sync { text-align: left; }
+      th, td { padding: 13px 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">📘</div>
+        <div>
+          <h1>宿題チェッカー</h1>
+          <p class="lead">タブごとに、今日の宿題提出をチェックできます。</p>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn-primary" id="studentPasswordButton" type="button">パスワードを入力</button>
+        <button class="btn-soft" id="adminLogoutButton" type="button" hidden>管理者ログアウト</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabs" aria-label="ページ切り替え"></nav>
+
+    <section class="panel" aria-label="宿題提出状況">
+      <div class="panel-head">
+        <div class="summary" id="summaryText">読み込み中...</div>
+        <div class="sync" id="syncText">保存先を確認中...</div>
+      </div>
+
+      <div class="admin-tools">
+        <button class="btn-primary" id="addStudentButton" type="button">生徒を追加</button>
+        <button class="btn-soft" id="changeAdminPasswordButton" type="button">管理者パスワード変更</button>
+        <button class="btn-soft" id="renameTabButton" type="button">タブ名を変更</button>
+        <button class="btn-soft" id="deleteTabButton" type="button">タブを削除</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">名前</th>
+              <th scope="col">出席番号</th>
+              <th scope="col">今日の宿題提出</th>
+              <th class="admin-col" scope="col">個人パスワード</th>
+              <th class="admin-col" scope="col">🔏</th>
+              <th class="admin-col" scope="col">❌</th>
+            </tr>
+          </thead>
+          <tbody id="studentTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <button class="crown" id="crownButton" type="button" aria-label="管理者モード">👑</button>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm";
+
+    /*
+      Supabase設定:
+      1. Supabaseで `homework_checker_state` テーブルを作ります。
+      2. カラム例: id text primary key, payload jsonb not null, updated_at timestamptz not null
+      3. Realtimeでこのテーブルを有効にします。
+      4. 下のURLとanon keyを自分のプロジェクトの値に書き換えてください。
+    */
+    const SUPABASE_URL = "https://sclursduhboiewobijoa.supabase.co/rest/v1/";
+    const SUPABASE_ANON_KEY = "sb_publishable_fP95IuXDKqbjzNOm8FzwJA_D9WDW38P";
+    const SUPABASE_TABLE = "homework_checker_state";
+    const SUPABASE_ROW_ID = "main";
+
+    const LOCAL_STORAGE_KEY = "homework-checker-cloud-state-v1";
+    const DEFAULT_ADMIN_PASSWORD = "admin620class";
+
+    const defaultState = {
+      adminPassword: DEFAULT_ADMIN_PASSWORD,
+      tabs: [
+        {
+          id: createId(),
+          name: "1組",
+          students: [
+            { id: createId(), name: "山田 はる", number: "1", submitted: false, password: "12345" },
+            { id: createId(), name: "佐藤 みなと", number: "2", submitted: false, password: "12345" },
+            { id: createId(), name: "鈴木 あおい", number: "3", submitted: false, password: "12345" }
+          ]
+        },
+        {
+          id: createId(),
+          name: "2組",
+          students: [
+            { id: createId(), name: "田中 そら", number: "1", submitted: false, password: "12345" },
+            { id: createId(), name: "高橋 りく", number: "2", submitted: false, password: "12345" },
+            { id: createId(), name: "伊藤 ゆい", number: "3", submitted: false, password: "12345" }
+          ]
+        }
+      ],
+      updatedAt: new Date().toISOString()
+    };
+
+    const tabsEl = document.querySelector("#tabs");
+    const tableBody = document.querySelector("#studentTableBody");
+    const summaryText = document.querySelector("#summaryText");
+    const syncText = document.querySelector("#syncText");
+    const studentPasswordButton = document.querySelector("#studentPasswordButton");
+    const adminLogoutButton = document.querySelector("#adminLogoutButton");
+    const addStudentButton = document.querySelector("#addStudentButton");
+    const changeAdminPasswordButton = document.querySelector("#changeAdminPasswordButton");
+    const renameTabButton = document.querySelector("#renameTabButton");
+    const deleteTabButton = document.querySelector("#deleteTabButton");
+    const crownButton = document.querySelector("#crownButton");
+    const toast = document.querySelector("#toast");
+
+    let state = normalizeState(loadLocalState());
+    let activeTabId = state.tabs[0]?.id || "";
+    let isAdmin = false;
+    let supabaseClient = null;
+    let isCloudReady = false;
+    let isApplyingRemote = false;
+    let saveTimer = null;
+    let toastTimer = null;
+
+    initialize();
+
+    async function initialize() {
+      render();
+      await setupCloudSync();
+      render();
+    }
+
+    async function setupCloudSync() {
+      const hasConfig = !SUPABASE_URL.includes("YOUR_PROJECT_ID") && !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
+      if (!hasConfig) {
+        syncText.textContent = "LocalStorageで保存中（Supabase設定待ち）";
+        persistLocal();
+        return;
+      }
+
+      try {
+        supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        const { data, error } = await supabaseClient
+          .from(SUPABASE_TABLE)
+          .select("payload")
+          .eq("id", SUPABASE_ROW_ID)
+          .maybeSingle();
+
+        if (error) throw error;
+
+        if (data?.payload) {
+          applyRemoteState(data.payload);
+        } else {
+          await saveCloudNow();
+        }
+
+        supabaseClient
+          .channel("homework-checker-realtime")
+          .on(
+            "postgres_changes",
+            { event: "*", schema: "public", table: SUPABASE_TABLE, filter: `id=eq.${SUPABASE_ROW_ID}` },
+            (payload) => {
+              if (payload.new?.payload) applyRemoteState(payload.new.payload);
+            }
+          )
+          .subscribe();
+
+        isCloudReady = true;
+        syncText.textContent = "Supabaseと同期中";
+      } catch (error) {
+        console.error(error);
+        isCloudReady = false;
+        syncText.textContent = "クラウド未接続。LocalStorageで保存中";
+        persistLocal();
+      }
+    }
+
+    function applyRemoteState(remoteState) {
+      isApplyingRemote = true;
+      state = normalizeState(remoteState);
+      if (!state.tabs.some((tab) => tab.id === activeTabId)) {
+        activeTabId = state.tabs[0]?.id || "";
+      }
+      persistLocal();
+      render();
+      isApplyingRemote = false;
+    }
+
+    function loadLocalState() {
+      try {
+        const saved = localStorage.getItem(LOCAL_STORAGE_KEY);
+        return saved ? JSON.parse(saved) : defaultState;
+      } catch {
+        return defaultState;
+      }
+    }
+
+    function normalizeState(nextState) {
+      const base = structuredCloneSafe(defaultState);
+      const tabs = Array.isArray(nextState?.tabs) && nextState.tabs.length ? nextState.tabs : base.tabs;
+      return {
+        adminPassword: String(nextState?.adminPassword || DEFAULT_ADMIN_PASSWORD),
+        updatedAt: nextState?.updatedAt || new Date().toISOString(),
+        tabs: tabs.map((tab, tabIndex) => ({
+          id: String(tab.id || createId()),
+          name: String(tab.name || `タブ ${tabIndex + 1}`),
+          students: Array.isArray(tab.students) ? tab.students.map((student, index) => ({
+            id: String(student.id || createId()),
+            name: String(student.name || `生徒 ${index + 1}`),
+            number: String(student.number || index + 1),
+            submitted: Boolean(student.submitted),
+            password: String(student.password || "12345")
+          })) : []
+        }))
+      };
+    }
+
+    function structuredCloneSafe(value) {
+      return JSON.parse(JSON.stringify(value));
+    }
+
+    function persistLocal() {
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function scheduleSave() {
+      state.updatedAt = new Date().toISOString();
+      persistLocal();
+      render();
+      if (!isCloudReady || isApplyingRemote) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveCloudNow, 350);
+    }
+
+    async function saveCloudNow() {
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient
+        .from(SUPABASE_TABLE)
+        .upsert({
+          id: SUPABASE_ROW_ID,
+          payload: state,
+          updated_at: new Date().toISOString()
+        });
+      if (error) {
+        console.error(error);
+        syncText.textContent = "クラウド保存に失敗。LocalStorageで保存中";
+      } else {
+        syncText.textContent = "Supabaseと同期中";
+      }
+    }
+
+    function currentTab() {
+      return state.tabs.find((tab) => tab.id === activeTabId) || state.tabs[0];
+    }
+
+    function render() {
+      document.body.classList.toggle("admin", isAdmin);
+      studentPasswordButton.hidden = isAdmin;
+      adminLogoutButton.hidden = !isAdmin;
+
+      const tab = currentTab();
+      renderTabs(tab);
+      renderTable(tab);
+      updateSummary(tab);
+    }
+
+    function renderTabs(activeTab) {
+      tabsEl.innerHTML = state.tabs.map((tab) => `
+        <button class="tab-button ${tab.id === activeTab?.id ? "active" : ""}" type="button" data-tab-id="${escapeHtml(tab.id)}">
+          ${escapeHtml(tab.name)}
+        </button>
+      `).join("") + `<button class="btn-soft add-tab" id="addTabButton" type="button">＋ タブを追加</button>`;
+    }
+
+    function renderTable(tab) {
+      if (!tab || !tab.students.length) {
+        tableBody.innerHTML = `<tr><td class="empty" colspan="${isAdmin ? 6 : 3}">このタブにはまだ生徒がいません。</td></tr>`;
+        return;
+      }
+
+      tableBody.innerHTML = tab.students.map((student) => `
+        <tr data-student-id="${escapeHtml(student.id)}">
+          <td><strong>${escapeHtml(student.name)}</strong></td>
+          <td class="num">${escapeHtml(student.number)}</td>
+          <td class="check-cell">
+            ${isAdmin
+              ? `<input class="check-control" type="checkbox" data-action="toggle" ${student.submitted ? "checked" : ""} aria-label="${escapeHtml(student.name)}さんの提出状況">`
+              : `<span class="check-mark ${student.submitted ? "done" : ""}" aria-label="${student.submitted ? "提出済み" : "未提出"}">${student.submitted ? "✔" : ""}</span>`
+            }
+          </td>
+          <td class="admin-col"><span class="password-pill">${escapeHtml(student.password)}</span></td>
+          <td class="admin-col"><button class="icon-btn lock" type="button" data-action="password" title="個人パスワード変更">🔏</button></td>
+          <td class="admin-col"><button class="icon-btn delete" type="button" data-action="delete" title="生徒を削除">❌</button></td>
+        </tr>
+      `).join("");
+    }
+
+    function updateSummary(tab) {
+      if (!tab) {
+        summaryText.textContent = "タブを追加してください。";
+        return;
+      }
+      const done = tab.students.filter((student) => student.submitted).length;
+      summaryText.textContent = `${tab.name}: 今日の提出 ${done} / ${tab.students.length} 人`;
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function createId() {
+      if (crypto.randomUUID) return crypto.randomUUID();
+      return `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+
+    function loginAsStudent() {
+      const tab = currentTab();
+      if (!tab) return;
+
+      const password = prompt("自分の個人パスワードを入力してください。");
+      if (password === null) return;
+
+      const matches = tab.students.filter((student) => student.password === password.trim());
+      if (!matches.length) {
+        showToast("パスワードが見つかりませんでした。");
+        return;
+      }
+
+      let target = matches[0];
+      if (matches.length > 1) {
+        const list = matches.map((student) => `${student.number}: ${student.name}`).join("\n");
+        const number = prompt(`同じパスワードの人がいます。自分の出席番号を入力してください。\n${list}`);
+        target = matches.find((student) => student.number === String(number || "").trim());
+      }
+
+      if (!target) {
+        showToast("番号が合いませんでした。");
+        return;
+      }
+
+      target.submitted = true;
+      scheduleSave();
+      showToast(`${target.name}さんをチェックしました。`);
+    }
+
+    function toggleAdmin() {
+      if (isAdmin) {
+        setAdmin(false);
+        return;
+      }
+      const password = prompt("管理者パスワードを入力してください。");
+      if (password === state.adminPassword) {
+        setAdmin(true);
+      } else if (password !== null) {
+        showToast("管理者パスワードが違います。");
+      }
+    }
+
+    function setAdmin(nextValue) {
+      isAdmin = nextValue;
+      render();
+      showToast(isAdmin ? "管理者モードになりました。" : "通常モードに戻りました。");
+    }
+
+    function addTab() {
+      const name = prompt("新しいタブ名を入力してください。", "宿題");
+      if (!name?.trim()) return;
+      const tab = { id: createId(), name: name.trim(), students: [] };
+      state.tabs.push(tab);
+      activeTabId = tab.id;
+      scheduleSave();
+      showToast("タブを追加しました。");
+    }
+
+    function renameTab() {
+      const tab = currentTab();
+      if (!tab) return;
+      const name = prompt("新しいタブ名を入力してください。", tab.name);
+      if (!name?.trim()) return;
+      tab.name = name.trim();
+      scheduleSave();
+      showToast("タブ名を変更しました。");
+    }
+
+    function deleteTab() {
+      const tab = currentTab();
+      if (!tab) return;
+      if (state.tabs.length <= 1) {
+        showToast("タブは1つ以上必要です。");
+        return;
+      }
+      if (!confirm(`${tab.name}を本当に消しますか？`)) return;
+      state.tabs = state.tabs.filter((item) => item.id !== tab.id);
+      activeTabId = state.tabs[0].id;
+      scheduleSave();
+      showToast("タブを削除しました。");
+    }
+
+    function addStudent() {
+      const tab = currentTab();
+      if (!tab) return;
+
+      const name = prompt("追加する生徒の名前を入力してください。");
+      if (!name?.trim()) return;
+
+      const defaultNumber = tab.students.length
+        ? Math.max(...tab.students.map((student) => Number(student.number) || 0)) + 1
+        : 1;
+      const number = prompt("出席番号を入力してください。", String(defaultNumber));
+      if (!number?.trim()) return;
+
+      const password = prompt("個人パスワードを入力してください。", "12345");
+      if (!password?.trim()) return;
+
+      tab.students.push({
+        id: createId(),
+        name: name.trim(),
+        number: number.trim(),
+        submitted: false,
+        password: password.trim()
+      });
+      scheduleSave();
+      showToast("生徒を追加しました。");
+    }
+
+    function changeAdminPassword() {
+      const current = prompt("現在の管理者パスワードを入力してください。");
+      if (current === null) return;
+      if (current !== state.adminPassword) {
+        showToast("現在の管理者パスワードが違います。");
+        return;
+      }
+
+      const next = prompt("新しい管理者パスワードを入力してください。");
+      if (!next?.trim()) return;
+      state.adminPassword = next.trim();
+      scheduleSave();
+      showToast("管理者パスワードを変更しました。");
+    }
+
+    function changeStudentPassword(student) {
+      const password = prompt(`${student.name}さんの新しい個人パスワードを入力してください。`, student.password);
+      if (!password?.trim()) return;
+      student.password = password.trim();
+      scheduleSave();
+      showToast("個人パスワードを変更しました。");
+    }
+
+    function deleteStudent(student) {
+      const tab = currentTab();
+      if (!tab) return;
+      if (!confirm(`${student.name}さんを本当に消しますか？`)) return;
+      tab.students = tab.students.filter((item) => item.id !== student.id);
+      scheduleSave();
+      showToast("生徒を削除しました。");
+    }
+
+    tabsEl.addEventListener("click", (event) => {
+      const addButton = event.target.closest("#addTabButton");
+      if (addButton) {
+        addTab();
+        return;
+      }
+
+      const tabButton = event.target.closest("[data-tab-id]");
+      if (!tabButton) return;
+      activeTabId = tabButton.dataset.tabId;
+      render();
+    });
+
+    tableBody.addEventListener("change", (event) => {
+      const checkbox = event.target.closest("[data-action='toggle']");
+      if (!checkbox) return;
+      const student = findStudentFromEvent(event);
+      if (!student) return;
+      student.submitted = checkbox.checked;
+      scheduleSave();
+    });
+
+    tableBody.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-action]");
+      const student = findStudentFromEvent(event);
+      if (!button || !student) return;
+      if (button.dataset.action === "password") changeStudentPassword(student);
+      if (button.dataset.action === "delete") deleteStudent(student);
+    });
+
+    function findStudentFromEvent(event) {
+      const row = event.target.closest("[data-student-id]");
+      const tab = currentTab();
+      return tab?.students.find((student) => student.id === row?.dataset.studentId);
+    }
+
+    studentPasswordButton.addEventListener("click", loginAsStudent);
+    adminLogoutButton.addEventListener("click", () => setAdmin(false));
+    crownButton.addEventListener("click", toggleAdmin);
+    addStudentButton.addEventListener("click", addStudent);
+    changeAdminPasswordButton.addEventListener("click", changeAdminPassword);
+    renameTabButton.addEventListener("click", renameTab);
+    deleteTabButton.addEventListener("click", deleteTab);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(console.info);
+      });
+    }
+  </script>
+</body>
+</html>
